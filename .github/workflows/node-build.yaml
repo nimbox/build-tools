@@ -30,6 +30,8 @@ jobs:
           node-version: ${{ inputs.nodeVersion }}
           registry-url: 'https://npm.pkg.github.com/'
           scope: '@nimbox'
+          cache: 'npm'
+          cache-dependency-path: '**/package-lock.json'
       - name: Build
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NIMBOX_PUBLISH_TOKEN }}
