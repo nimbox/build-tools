@@ -44,6 +44,15 @@ jobs:
         run: |
           echo "@nimbox:registry=https://npm.pkg.github.com" > ~/.npmrc
           echo "//npm.pkg.github.com/:_authToken=${{ secrets.NIMBOX_PUBLISH_TOKEN }}" >> ~/.npmrc
+      - name: Cache npm's downloads
+        # npm ci empties node_modules and installs from ~/.npm, so the
+        # downloads are what a build can keep; keyed on every lock file.
+        uses: actions/cache@v6
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: |
+            npm-${{ runner.os }}-
       - name: Build Gradle
         run: ./gradlew build
         env:
