@@ -18,7 +18,7 @@ on:
       pnpmVersion:
         required: false
         type: string
-        default: '11'
+        default: '^12.23.0'
       generateRelease:
         required: false
         type: boolean
