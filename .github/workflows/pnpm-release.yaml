@@ -42,6 +42,27 @@ jobs:
           scope: '@nimbox'
           cache: 'pnpm'
           cache-dependency-path: '**/pnpm-lock.yaml'
+      - name: Check the published exports
+        # A package that publishes publishConfig.exports in place of exports, to
+        # leave out the source condition, keeps the two lists equal but for it.
+        run: |
+          node <<'SCRIPT'
+          const manifest = require(require('path').resolve('package.json'));
+          if (!manifest.publishConfig || !manifest.publishConfig.exports) {
+              process.exit(0);
+          }
+          const withoutSource = entry => typeof entry !== 'object' || entry === null
+              ? entry
+              : Object.fromEntries(Object.entries(entry).filter(([condition]) => condition !== 'source').map(([key, value]) => [key, withoutSource(value)]));
+          const expected = JSON.stringify(withoutSource(manifest.exports));
+          const published = JSON.stringify(manifest.publishConfig.exports);
+          if (expected !== published) {
+              console.error('publishConfig.exports is not exports without the source condition');
+              console.error(`  exports without source: ${expected}`);
+              console.error(`  publishConfig.exports:  ${published}`);
+              process.exit(1);
+          }
+          SCRIPT
       - name: Build package
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NIMBOX_PUBLISH_TOKEN }}
