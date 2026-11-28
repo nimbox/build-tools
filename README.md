@@ -58,7 +58,8 @@ bump verify [<tag>]                  assert all targets == VERSION (and == tag)
 ```
 
 `scripts/bump.sh` in this repository is the only copy of the logic. It needs
-`git`, `jq`, and `perl`, plus `npm` for npm targets.
+`git`, `jq`, and `perl`, plus `npm` for npm targets and `pnpm` for pnpm
+targets.
 
 ### Adopting it in a repository
 
@@ -105,6 +106,10 @@ which `{version}` is replaced:
 * **`npm`**: `directory` holding `package.json` (default `.`); stamping is
   delegated to `npm version`, which also writes `package-lock.json`.
   `"workspaces": true` includes the workspace packages.
+* **`pnpm`**: `directory` holding `package.json` (default `.`); stamping is
+  delegated to `pnpm version`. The pnpm lock records no version of the
+  project, so only `package.json` is written and verified. A pnpm project
+  refuses npm through `devEngines`, so it takes this type, never `npm`.
 
 ## Release gate
 

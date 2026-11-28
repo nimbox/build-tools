@@ -168,12 +168,41 @@ verify_npm() {
     fi
 }
 
+# --- pnpm targets ------------------------------------------------------------
+
+# A pnpm project refuses npm through devEngines, so its package.json is stamped
+# by `pnpm version`. The pnpm lock records no version of the project itself, so
+# verify reads package.json alone.
+
+apply_pnpm() {
+    # $1 = directory, $2 = value
+    local directory="$1" value="$2"
+    require pnpm
+    [ -f "$directory/package.json" ] || die "target package.json not found in: $directory"
+    (cd "$directory" && pnpm version "$value" --no-git-tag-version --no-git-checks --allow-same-version >/dev/null)
+}
+
+verify_pnpm() {
+    # $1 = directory, $2 = expected
+    local directory="$1" expected="$2" actual
+    if [ ! -f "$directory/package.json" ]; then
+        echo "DRIFT  $directory/package.json: file not found" >&2
+        VERIFY_FAILURES=$((VERIFY_FAILURES + 1))
+        return
+    fi
+    actual="$(read_json "$directory/package.json" '.version')"
+    if [ "$actual" != "$expected" ]; then
+        echo "DRIFT  $directory/package.json (.version): expected \"$expected\", found \"$actual\"" >&2
+        VERIFY_FAILURES=$((VERIFY_FAILURES + 1))
+    fi
+}
+
 # --- iterate targets ---------------------------------------------------------
 
 # Calls a function name ($1) for each target with:
 #   <type> <file> <locator> <value> <target json>
 # where <locator> is `path` (json), `key` (properties), `pattern` (regex),
-# or `directory` (npm).
+# or `directory` (npm, pnpm).
 for_each_target() {
     local fn="$1" version count i t type file template value locator
     version="$(read_version)"
@@ -189,6 +218,7 @@ for_each_target() {
             properties) locator="$(jq -r '.key' <<<"$t")" ;;
             regex)      locator="$(jq -r '.pattern' <<<"$t")" ;;
             npm)        locator="$(jq -r '.directory // "."' <<<"$t")" ;;
+            pnpm)       locator="$(jq -r '.directory // "."' <<<"$t")" ;;
             *)          die "unknown target type \"$type\" in $MANIFEST" ;;
         esac
         "$fn" "$type" "$file" "$locator" "$value" "$t"
@@ -201,6 +231,7 @@ _apply_one() {
         properties) apply_properties "$2" "$3" "$4" ;;
         regex)      apply_regex "$2" "$3" "$4" ;;
         npm)        apply_npm "$3" "$4" "$5" ;;
+        pnpm)       apply_pnpm "$3" "$4" ;;
     esac
 }
 
@@ -209,6 +240,10 @@ _verify_one() {
     local type="$1" file="$2" locator="$3" expected="$4" actual
     if [ "$type" = "npm" ]; then
         verify_npm "$locator" "$expected"
+        return
+    fi
+    if [ "$type" = "pnpm" ]; then
+        verify_pnpm "$locator" "$expected"
         return
     fi
     [ -f "$file" ] || { echo "DRIFT  $file: file not found" >&2; VERIFY_FAILURES=$((VERIFY_FAILURES + 1)); return; }
