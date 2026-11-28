@@ -1,0 +1,49 @@
+name: pnpm build workflow
+
+on:
+  workflow_call:
+    inputs:
+      workingDirectory:
+        required: false
+        type: string
+        default: '.'
+      nodeVersion:
+        required: false
+        type: string
+        default: '24'
+      runTests:
+        required: false
+        type: boolean
+        default: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.workingDirectory }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: ${{ inputs.workingDirectory }}/package.json
+      - name: Set up node
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ inputs.nodeVersion }}
+          registry-url: 'https://npm.pkg.github.com/'
+          scope: '@nimbox'
+          cache: 'pnpm'
+          cache-dependency-path: '**/pnpm-lock.yaml'
+      - name: Build
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NIMBOX_PUBLISH_TOKEN }}
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+      - name: Test
+        if: ${{ inputs.runTests }}
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NIMBOX_PUBLISH_TOKEN }}
+        run: pnpm test

@@ -1,0 +1,64 @@
+name: create pnpm release workflow
+
+on:
+  workflow_call:
+    inputs:
+      workingDirectory:
+        required: false
+        type: string
+        default: '.'
+      nodeVersion:
+        required: false
+        type: string
+        default: '24'
+      publishWorkspaces:
+        required: false
+        type: boolean
+        default: false
+      generateRelease:
+        required: false
+        type: boolean
+        default: true
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.workingDirectory }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify version against tag
+        uses: nimbox/build-tools/actions/verify-version@main
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: ${{ inputs.workingDirectory }}/package.json
+      - name: Set up node
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ inputs.nodeVersion }}
+          registry-url: 'https://npm.pkg.github.com/'
+          scope: '@nimbox'
+          cache: 'pnpm'
+          cache-dependency-path: '**/pnpm-lock.yaml'
+      - name: Build package
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NIMBOX_PUBLISH_TOKEN }}
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+      - name: Publish to GitHub Packages
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NIMBOX_PUBLISH_TOKEN }}
+        run: |
+          if [ "${{ inputs.publishWorkspaces }}" = "true" ]; then
+            pnpm --recursive publish --no-git-checks
+          else
+            pnpm publish --no-git-checks
+          fi
+  create-release:
+    needs: build-and-publish
+    if: ${{ inputs.generateRelease }}
+    uses: nimbox/build-tools/.github/workflows/create-release.yaml@main
+    secrets: inherit

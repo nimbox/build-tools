@@ -10,9 +10,14 @@ plugins every canexer repository applies. Everything is referenced from
 **Workflows** (`.github/workflows`), called with `uses:` from a repository's
 own workflow:
 
-* `java-build.yaml`, `node-build.yaml`: build and test on push.
-* `java-release.yaml`, `node-release.yaml`, `canexer-application-release.yaml`:
-  verify the tag, build, publish to GitHub Packages, create the release.
+* `canexer-build.yaml`, `canexer-release.yaml`: every canexer repository with
+  a Gradle build, the server, an application or a connector. Gradle is the
+  build; a front end, found by its `pnpm-lock.yaml`, is installed and built
+  by Gradle with pnpm. No npm.
+* `java-build.yaml`, `node-build.yaml`, `pnpm-build.yaml`: build and test on
+  push.
+* `java-release.yaml`, `node-release.yaml`, `pnpm-release.yaml`: verify the
+  tag, build, publish to GitHub Packages, create the release.
 * `create-release.yaml`: create the GitHub release for the pushed tag.
 
 **Actions** (`actions/`), used as a step:

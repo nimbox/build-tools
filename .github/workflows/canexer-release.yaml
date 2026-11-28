@@ -1,0 +1,68 @@
+name: canexer release workflow
+
+on:
+  workflow_call:
+    inputs:
+      workingDirectory:
+        required: false
+        type: string
+        default: '.'
+      javaVersion:
+        required: false
+        type: string
+        default: '21'
+      nodeVersion:
+        required: false
+        type: string
+        default: '24'
+      pnpmVersion:
+        required: false
+        type: string
+        default: '11'
+      generateRelease:
+        required: false
+        type: boolean
+        default: true
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.workingDirectory }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify version against tag
+        uses: nimbox/build-tools/actions/verify-version@main
+      - name: Set up JDK
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: ${{ inputs.javaVersion }}
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+      - name: Set up pnpm
+        if: hashFiles('**/pnpm-lock.yaml') != ''
+        uses: pnpm/action-setup@v4
+        with:
+          version: ${{ inputs.pnpmVersion }}
+      - name: Set up node
+        if: hashFiles('**/pnpm-lock.yaml') != ''
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ inputs.nodeVersion }}
+          registry-url: 'https://npm.pkg.github.com/'
+          scope: '@nimbox'
+          cache: 'pnpm'
+          cache-dependency-path: '**/pnpm-lock.yaml'
+      - name: Build and publish
+        run: ./gradlew build publish
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.NIMBOX_PUBLISH_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.NIMBOX_PUBLISH_TOKEN }}
+  create-release:
+    needs: build-and-publish
+    if: ${{ inputs.generateRelease }}
+    uses: nimbox/build-tools/.github/workflows/create-release.yaml@main
+    secrets: inherit
