@@ -30,7 +30,8 @@ into every declared file, commits, tags, and pushes. See [bump](#bump).
 
 **Gradle plugins** (`gradle-plugins/`):
 
-* `com.nimbox.tools.versioning`: derives the project version from the git tag.
+* `com.nimbox.tools.versioning`: derives the project version from the git tag,
+  or takes the one named with `-Pversion`.
   See [Gradle plugins](#gradle-plugins).
 
 ## Standard, on purpose
@@ -144,7 +145,8 @@ One plugin, published to GitHub Packages and versioned with this repository's
 tag.
 
 * **`com.nimbox.tools.versioning`**: derives the project version from the
-  git tag.
+  git tag. `-Pversion=<version>` names one instead, for a second build of the
+  same tree; in a composite it names the version of every included build.
 
 The canexer plugins, `com.nimbox.canexer.box`, `.application`, `.connector`,
 `.server` and `.bootstrap`, stamp the `Nimbox-*` manifest and carry the box
